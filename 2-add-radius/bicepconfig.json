@@ -1,0 +1,11 @@
+{
+  "experimentalFeaturesEnabled": {
+    "extensibility": true
+  },
+  "extensions": {
+    "radius": "br:biceptypes.azurecr.io/radius:0.55.0-rc4",
+    "aws": "br:biceptypes.azurecr.io/aws:0.55.0-rc4",
+    "radiusData": "radius-data.tgz",
+    "radiusCompute": "radius-compute.tgz"
+  }
+}

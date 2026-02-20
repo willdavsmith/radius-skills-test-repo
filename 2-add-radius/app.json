@@ -1,0 +1,128 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.40.2.10011",
+      "templateHash": "5448661142626406105"
+    }
+  },
+  "parameters": {
+    "environment": {
+      "type": "string",
+      "metadata": {
+        "description": "The Radius Environment ID. Injected automatically by the rad CLI."
+      }
+    },
+    "application": {
+      "type": "string",
+      "metadata": {
+        "description": "The Radius Application ID. Injected automatically by the rad CLI."
+      }
+    }
+  },
+  "imports": {
+    "radius": {
+      "provider": "Radius",
+      "version": "0.55.0-rc4"
+    },
+    "radiusData": {
+      "provider": "radiusradiusdata",
+      "version": "0.0.1"
+    },
+    "radiusCompute": {
+      "provider": "radiusradiuscompute",
+      "version": "0.0.1"
+    }
+  },
+  "resources": {
+    "postgres": {
+      "import": "radiusData",
+      "type": "Radius.Data/postgreSqlDatabases@2025-08-01-preview",
+      "properties": {
+        "name": "postgres",
+        "properties": {
+          "environment": "[parameters('environment')]",
+          "application": "[parameters('application')]",
+          "size": "S"
+        }
+      }
+    },
+    "redisCache": {
+      "import": "radiusData",
+      "type": "Radius.Data/redisCaches@2025-08-01-preview",
+      "properties": {
+        "name": "redis",
+        "properties": {
+          "environment": "[parameters('environment')]",
+          "application": "[parameters('application')]",
+          "size": "S"
+        }
+      }
+    },
+    "backend": {
+      "import": "radiusCompute",
+      "type": "Radius.Compute/containers@2025-08-01-preview",
+      "properties": {
+        "name": "backend",
+        "properties": {
+          "environment": "[parameters('environment')]",
+          "application": "[parameters('application')]",
+          "containers": {
+            "backend": {
+              "image": "todoapp-backend:latest",
+              "ports": {
+                "api": {
+                  "containerPort": 8080
+                }
+              }
+            }
+          },
+          "connections": {
+            "postgres": {
+              "source": "[reference('postgres').id]"
+            },
+            "redis": {
+              "source": "[reference('redisCache').id]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "postgres",
+        "redisCache"
+      ]
+    },
+    "frontend": {
+      "import": "radiusCompute",
+      "type": "Radius.Compute/containers@2025-08-01-preview",
+      "properties": {
+        "name": "frontend",
+        "properties": {
+          "environment": "[parameters('environment')]",
+          "application": "[parameters('application')]",
+          "containers": {
+            "frontend": {
+              "image": "todoapp-frontend:latest",
+              "ports": {
+                "web": {
+                  "containerPort": 3000
+                }
+              }
+            }
+          },
+          "connections": {
+            "backend": {
+              "source": "[reference('backend').id]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "backend"
+      ]
+    }
+  }
+}

@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: todoapp
+  labels:
+    service: todoapp
+    component: backend
+data:
+  PORT: "8080"
+  REDIS_URL: "redis-service:6379"
+  DATABASE_URL: "postgres://postgres:postgres@postgres-service:5432/todoapp?sslmode=disable"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: contoso-dev-wus2-todoapp-backend
+  namespace: todoapp
+  labels:
+    app: backend
+    environment: dev
+    team: platform
+    service: todoapp
+    managed-by: terraform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+        service: todoapp
+    spec:
+      containers:
+        - name: backend
+          image: todoapp-backend:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: backend-config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: todoapp
+  labels:
+    service: todoapp
+    component: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: ClusterIP
